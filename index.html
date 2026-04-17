@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hungry Monster Cafe</title>
+    <style>
+        :root {
+            --primary: #ff6b6b;
+            --secondary: #4ecdc4;
+            --accent: #ffe66d;
+            --dark: #2f2f2f;
+            --monster: #6c5ce7;
+            --bubble: #f0f0f0;
+            --money: #2ecc71;
+            --next-btn: #ff9f43;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-image: url('background.gif'); 
+            background-color: #f0f2f5;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100vw;
+            height: 100vh;
+            color: var(--dark);
+            overflow: hidden; 
+        }
+
+        #game-container {
+            background: rgba(255, 255, 255, 0.65); 
+            width: 98vw;
+            height: 96vh;
+            border-radius: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            padding: 0.5rem 1rem;
+            box-sizing: border-box;
+            backdrop-filter: blur(5px); 
+            position: relative;
+        }
+
+        /* --- START SCREEN STYLES --- */
+        #start-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            width: 100%;
+            gap: 30px;
+            z-index: 100;
+        }
+
+        .waving-clerk {
+            height: 55vh;
+            object-fit: contain;
+            animation: wave 2.5s infinite ease-in-out;
+            transform-origin: bottom center;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.2));
+        }
+
+        @keyframes wave {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-8deg); }
+            75% { transform: rotate(8deg); }
+        }
+
+        .btn-come-in {
+            background: var(--money);
+            color: white;
+            border: 6px solid white;
+            padding: 20px 50px;
+            border-radius: 50px;
+            font-size: 3rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 10px 0 #27ae60, 0 15px 25px rgba(0,0,0,0.3);
+            transition: all 0.2s;
+            animation: pulseStart 1.5s infinite alternate;
+        }
+
+        .btn-come-in:active {
+            transform: translateY(10px) !important;
+            box-shadow: 0 0 0 #27ae60, 0 5px 10px rgba(0,0,0,0.3) !important;
+        }
+
+        @keyframes pulseStart {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        .teacher-credit {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--dark);
+            text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.8);
+            margin-top: -10px;
+        }
+
+        /* --- GAME UI WRAPPER --- */
+        #game-ui {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+        }
+
+        /* Top Bar */
+        .header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            height: 8vh;
+        }
+
+        .home-btn {
+            position: absolute;
+            left: 10px;
+            background: #eee;
+            border: 2px solid #ccc;
+            padding: 5px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .score-display {
+            position: absolute;
+            right: 20px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--money);
+            background: white;
+            padding: 5px 20px;
+            border-radius: 20px;
+            border: 3px solid var(--money);
+        }
+
+        h1 { color: var(--primary); font-size: 2rem; margin: 0; text-shadow: 2px 2px 0px white; }
+
+        /* Main Game Area: 3 Columns */
+        .main-stage {
+            flex: 1;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+            gap: 20px;
+            height: 60vh;
+        }
+
+        /* Left Column: Monster */
+        .monster-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .monster-img {
+            height: 45vh;
+            width: auto;
+            object-fit: contain;
+            transition: transform 0.1s ease;
+        }
+
+        .monster-eating { animation: munch 0.3s ease-in-out; }
+        @keyframes munch {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1) rotate(5deg); }
+            100% { transform: scale(1); }
+        }
+
+        /* Flying Food Animation Class */
+        .flying-food {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* Middle Column: Speech and Sentence Container */
+        .interaction-box {
+            flex: 2; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .bubble {
+            background: var(--bubble);
+            border: 4px solid var(--monster);
+            padding: 10px 30px;
+            border-radius: 40px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--monster);
+            position: relative;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 10px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .bubble::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: -20px;
+            transform: translateY(-50%);
+            border-width: 15px 20px 15px 0;
+            border-style: solid;
+            border-color: transparent var(--monster) transparent transparent;
+        }
+
+        /* Multiple Sentence Lines */
+        .sentences-list {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .sentence-line {
+            background: #fff9db;
+            border: 3px solid var(--accent);
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-size: 2.6rem; 
+            font-weight: bold;
+            color: var(--dark);
+            box-shadow: 0 4px 0 var(--accent);
+            min-height: 65px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            transition: all 0.3s ease;
+            opacity: 0.7;
+        }
+
+        .sentence-line.active-slot {
+            opacity: 1;
+            border-color: var(--secondary);
+            background: #e0fffb;
+            box-shadow: 0 4px 0 var(--secondary);
+            transform: scale(1.02);
+        }
+
+        .highlight-text { color: var(--primary); }
+        .placeholder-dots { color: #bbb; }
+
+        /* Menu Grid */
+        .menu-area {
+            height: 25vh;
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 10px;
+            padding: 5px 10px;
+            box-sizing: border-box;
+        }
+
+        .food-item {
+            background: white;
+            border: 3px solid #eee;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            padding: 5px;
+        }
+
+        .food-item:hover {
+            transform: translateY(-5px);
+            border-color: var(--secondary);
+            box-shadow: 0 8px 15px rgba(78, 205, 196, 0.3);
+        }
+
+        .food-img { height: 12vh; width: auto; object-fit: contain; }
+        .food-label { margin-top: 2px; font-weight: bold; font-size: 0.8rem; color: #666; text-transform: uppercase; }
+
+        /* POST-FEED / POUCH AREA */
+        .post-feed-area {
+            display: none; 
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            gap: 10px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .recap-box {
+            background: rgba(255, 255, 255, 0.95);
+            border: 4px dashed var(--secondary);
+            padding: 10px 30px;
+            border-radius: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .recap-title { font-weight: bold; font-size: 1.5rem; color: var(--dark); }
+        
+        .recap-items {
+            display: flex;
+            gap: 15px;
+        }
+        .recap-img { height: 8vh; object-fit: contain; border-radius: 10px; background: white; padding: 5px; border: 2px solid #ddd; }
+
+        .choice-container {
+            display: flex;
+            gap: 50px;
+            justify-content: center;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .choice-item {
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: bounce 1s infinite alternate;
+        }
+        .choice-item:hover { transform: scale(1.1); }
+        .choice-item.safe { animation-delay: 0.5s; }
+        
+        @keyframes bounce { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+        .choice-label {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+            background: var(--primary);
+            padding: 10px 25px;
+            border-radius: 20px;
+            box-shadow: 0 4px 0 #d64545;
+        }
+        .choice-label.safe-label {
+            background: var(--secondary);
+            box-shadow: 0 4px 0 #3ba8a0;
+        }
+
+        /* Payment Reaction Phase */
+        .payment-reaction {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+            margin-top: 10px;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .pouch-result {
+            font-size: 6rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            line-height: 1.1;
+            min-height: 120px; /* Keeps layout stable during spin */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .missed-reward {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #555;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px 25px;
+            border-radius: 20px;
+            border: 3px dashed #ccc;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-top: 10px;
+            display: inline-block;
+        }
+
+        @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* UPGRADED NEXT CUSTOMER BUTTON */
+        .btn-next {
+            background: var(--next-btn);
+            color: white;
+            border: 5px solid white;
+            padding: 20px 50px;
+            border-radius: 50px;
+            font-size: 2.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #d35400, 0 15px 20px rgba(0,0,0,0.3);
+            transition: all 0.1s;
+            margin-top: 20px;
+            display: none;
+            animation: pulseNext 1s infinite alternate;
+        }
+
+        .btn-next:active { 
+            transform: translateY(8px) scale(1.05) !important; 
+            box-shadow: 0 0 0 #d35400, 0 5px 10px rgba(0,0,0,0.3) !important; 
+        }
+
+        @keyframes pulseNext { 
+            from { transform: scale(1); } 
+            to { transform: scale(1.08); } 
+        }
+
+        /* Right Column: Cashier */
+        .cashier-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cashier-img {
+            height: 45vh;
+            width: auto;
+            object-fit: contain;
+            transition: transform 0.2s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        
+        <!-- --- START SCREEN --- -->
+        <div id="start-screen">
+            <img src="clerk.png" class="waving-clerk" onerror="this.src='https://via.placeholder.com/300?text=Clerk'" alt="Cashier Waving">
+            <button class="btn-come-in" onclick="startGame()">🚪 Come in, please</button>
+            <div class="teacher-credit">Teacher Lovely ❤️</div>
+        </div>
+
+        <!-- --- MAIN GAME UI --- -->
+        <div id="game-ui">
+            <div class="header">
+                <button class="home-btn" onclick="showStartScreen()">🏠 Home</button>
+                <h1>Hungry Monster Cafe</h1>
+                <div class="score-display">Earnings: $<span id="score">0</span></div>
+            </div>
+
+            <div class="main-stage">
+                
+                <!-- Left Side: Monster -->
+                <div class="monster-box">
+                    <img src="monster_1.gif" id="monster" class="monster-img" onerror="this.src='https://via.placeholder.com/300?text=Monster'">
+                </div>
+
+                <!-- Middle: Interaction & Sentences -->
+                <div class="interaction-box">
+                    <div class="bubble" id="monster-speech">What do you want to eat?</div>
+                    
+                    <!-- SENTENCES LIST (Visible during ordering) -->
+                    <div class="sentences-list" id="sentences-list">
+                        <div class="sentence-line active-slot" id="slot-0">I want <span class="placeholder-dots">________.</span></div>
+                        <div class="sentence-line" id="slot-1">I want <span class="placeholder-dots">________.</span></div>
+                        <div class="sentence-line" id="slot-2">I want <span class="placeholder-dots">________.</span></div>
+                    </div>
+
+                    <!-- POST FEED AREA (Visible after 3 items) -->
+                    <div class="post-feed-area" id="post-feed-area">
+                        <div class="recap-box">
+                            <div class="recap-title">I ate:</div>
+                            <div class="recap-items" id="recap-items"></div>
+                        </div>
+
+                        <!-- Step 1: Make Choice -->
+                        <div id="pouch-presentation" class="choice-container">
+                            <div class="choice-item" onclick="openPouch()">
+                                <div style="font-size: 8rem; margin-bottom: 10px; text-shadow: 0 5px 15px rgba(0,0,0,0.2); line-height: 1;">👝</div>
+                                <div class="choice-label">Open Pouch!</div>
+                            </div>
+                            <div class="choice-item safe" onclick="dontOpenPouch()">
+                                <div style="font-size: 8rem; margin-bottom: 10px; text-shadow: 0 5px 15px rgba(0,0,0,0.2); line-height: 1;">💵</div>
+                                <div class="choice-label safe-label">Don't Open (+$3)</div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Show Reaction & Result -->
+                        <div id="payment-reaction" class="payment-reaction">
+                            <div id="pouch-result" class="pouch-result"></div>
+                        </div>
+
+                        <!-- UPGRADED BUTTON -->
+                        <button id="next-customer-btn" class="btn-next" onclick="nextCustomer()">Next Customer ➡️</button>
+                    </div>
+                </div>
+
+                <!-- Right Side: Cashier -->
+                <div class="cashier-box">
+                    <img id="cashier-face" src="clerk.png" class="cashier-img" onerror="this.src='https://via.placeholder.com/300?text=Clerk'">
+                </div>
+
+            </div>
+
+            <div class="menu-area" id="food-menu">
+                <!-- Items injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* --- ASSET DATA --- */
+        const monsterGifs = ['monster_1.gif', 'monster_2.gif', 'monster_3.gif', 'monster_4.gif', 'monster_5.gif', 'monster_6.gif'];
+        const goodReactions = ['good_reaction_1.gif', 'good_reaction_2.gif', 'good_reaction_3.gif'];
+        const badReactions = ['bad_reaction_1.gif', 'bad_reaction_2.gif', 'bad_reaction_3.gif'];
+        
+        const vocabulary = [
+            { id: 'h1', name: 'hamburger', type: 'a', img: 'hamburger_1.png' },
+            { id: 'h2', name: 'hamburgers', type: 'two', img: 'hamburger_2.png' },
+            { id: 'd1', name: 'hot dog', type: 'a', img: 'hotdog_1.png' },
+            { id: 'd2', name: 'hot dogs', type: 'two', img: 'hotdog_2.png' },
+            { id: 'milk', name: 'milk', type: 'some', img: 'milk.png' },
+            { id: 'juice', name: 'juice', type: 'some', img: 'juice.png' },
+            { id: 'water', name: 'water', type: 'some', img: 'water.png' },
+            { id: 'icecream', name: 'ice cream', type: 'some', img: 'icecream.png' }
+        ];
+
+        /* --- AUDIO SYSTEM (WITH FALLBACKS) --- */
+        const customSounds = {
+            munch: new Audio('munch.mp3'),
+            burp: new Audio('burp.mp3'),
+            monsterHappy: new Audio('monster_happy.mp3'),
+            monsterLaugh: new Audio('monster_laugh.mp3')
+        };
+
+        const synthCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSynthesizedFallback(type) {
+            const osc = synthCtx.createOscillator();
+            const gain = synthCtx.createGain();
+            osc.connect(gain); gain.connect(synthCtx.destination);
+            const now = synthCtx.currentTime;
+
+            if (type === 'munch' || type === 'burp') {
+                osc.type = type === 'burp' ? 'sawtooth' : 'square'; 
+                osc.frequency.setValueAtTime(type==='burp'?80:150, now);
+                osc.frequency.exponentialRampToValueAtTime(30, now + (type==='burp'?0.4:0.1));
+                gain.gain.setValueAtTime(0.1, now); gain.gain.linearRampToValueAtTime(0, now + (type==='burp'?0.4:0.1));
+                osc.start(); osc.stop(now + 0.5);
+            } else if (type === 'money') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(880, now);
+                osc.frequency.exponentialRampToValueAtTime(1760, now + 0.1);
+                gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(); osc.stop(now + 0.3);
+            } else if (type === 'poop') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(120, now);
+                osc.frequency.exponentialRampToValueAtTime(30, now + 0.6); 
+                gain.gain.setValueAtTime(0.2, now); gain.gain.linearRampToValueAtTime(0, now + 0.6);
+                osc.start(); osc.stop(now + 0.6);
+            }
+        }
+
+        function playGameAudio(soundKey, fallbackType) {
+            const audio = customSounds[soundKey];
+            if (audio) {
+                audio.currentTime = 0;
+                audio.play().catch(e => {
+                    console.log("Custom sound missing, using fallback.");
+                    playSynthesizedFallback(fallbackType);
+                });
+            } else {
+                playSynthesizedFallback(fallbackType);
+            }
+        }
+
+        function stopAllAudio() {
+            Object.values(customSounds).forEach(audio => {
+                if (audio) {
+                    audio.pause();
+                    audio.currentTime = 0;
+                }
+            });
+        }
+
+        /* --- GAME STATE --- */
+        const monsterEl = document.getElementById('monster');
+        const cashierEl = document.getElementById('cashier-face');
+        const speech = document.getElementById('monster-speech');
+        const menu = document.getElementById('food-menu');
+        const sentencesList = document.getElementById('sentences-list');
+        const postFeedArea = document.getElementById('post-feed-area');
+        
+        let currentSlot = 0;
+        let eatenFoods = [];
+        let score = 0;
+
+        // TRACKERS FOR SMART RANDOMIZATION
+        let lastMonsterGif = '';
+        let lastGoodReaction = '';
+        let lastBadReaction = '';
+
+        function getUniqueRandomItem(arr, lastItem) {
+            if (arr.length <= 1) return arr[0];
+            let newItem = lastItem;
+            while (newItem === lastItem) {
+                newItem = arr[Math.floor(Math.random() * arr.length)];
+            }
+            return newItem;
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-ui').style.display = 'flex';
+            
+            playSynthesizedFallback('money'); // Little positive chime to start
+
+            initMenu();
+            
+            // Set initial monster and cache it
+            lastMonsterGif = getUniqueRandomItem(monsterGifs, '');
+            monsterEl.src = lastMonsterGif;
+            cashierEl.src = 'clerk.png';
+        }
+
+        function showStartScreen() {
+            stopAllAudio();
+            document.getElementById('game-ui').style.display = 'none';
+            document.getElementById('start-screen').style.display = 'flex';
+            
+            // Reset background score/game state entirely
+            score = 0;
+            document.getElementById('score').textContent = score;
+            currentSlot = 0;
+            eatenFoods = [];
+            postFeedArea.style.display = 'none';
+            sentencesList.style.display = 'flex';
+            menu.style.visibility = 'visible';
+        }
+
+        function initMenu() {
+            menu.innerHTML = '';
+            vocabulary.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'food-item';
+                div.innerHTML = `
+                    <img src="${item.img}" class="food-img" onerror="this.src='https://via.placeholder.com/100?text=${item.name}'">
+                    <div class="food-label">${item.type} ${item.name}</div>
+                `;
+                // Pass event to get click coordinates for flying animation
+                div.onclick = (e) => handleFeed(item, e);
+                menu.appendChild(div);
+            });
+        }
+
+        function handleFeed(item, event) {
+            // Check eatenFoods.length to prevent rapid-click bugs before animations finish
+            if (eatenFoods.length >= 3) return;
+
+            eatenFoods.push(item);
+
+            // FLYING FOOD ANIMATION
+            const imgEl = event.currentTarget.querySelector('img');
+            const startRect = imgEl.getBoundingClientRect();
+            const endRect = monsterEl.getBoundingClientRect();
+            
+            const flyingFood = document.createElement('img');
+            flyingFood.src = item.img;
+            flyingFood.className = 'flying-food';
+            flyingFood.style.left = startRect.left + 'px';
+            flyingFood.style.top = startRect.top + 'px';
+            flyingFood.style.width = startRect.width + 'px';
+            flyingFood.style.height = startRect.height + 'px';
+            document.body.appendChild(flyingFood);
+
+            // Trigger reflow to apply CSS transition
+            void flyingFood.offsetWidth;
+
+            // Move to monster's mouth (center of monster image on the left)
+            flyingFood.style.left = (endRect.left + endRect.width / 2 - startRect.width / 2) + 'px';
+            flyingFood.style.top = (endRect.top + endRect.height / 2 - startRect.height / 2) + 'px';
+            flyingFood.style.transform = 'scale(0.1)';
+            flyingFood.style.opacity = '0';
+
+            // Wait for flight to finish before processing
+            setTimeout(() => {
+                flyingFood.remove();
+                processFoodLogic(item);
+            }, 400); 
+        }
+
+        function processFoodLogic(item) {
+            // Safety check to ensure we don't exceed the available slots
+            if (currentSlot >= 3) return;
+
+            // Monster chewing animation
+            monsterEl.classList.remove('monster-eating');
+            void monsterEl.offsetWidth; 
+            monsterEl.classList.add('monster-eating');
+            
+            playGameAudio('munch', 'munch');
+
+            // Fill Slot logic: Using &nbsp; to force the space between "want" and the highlighted text!
+            const slot = document.getElementById(`slot-${currentSlot}`);
+            if (slot) {
+                slot.innerHTML = `I want&nbsp;<span class="highlight-text">${item.type} ${item.name}</span>.`;
+                slot.classList.remove('active-slot');
+            }
+
+            currentSlot++;
+
+            if (currentSlot < 3) {
+                document.getElementById(`slot-${currentSlot}`).classList.add('active-slot');
+                speech.textContent = "More! What else?";
+            } else {
+                // MONSTER IS FULL -> BURP
+                playGameAudio('burp', 'burp');
+                
+                speech.textContent = "Burp! I'm full! Do you want to open my pouch?";
+                speech.style.color = "var(--success)";
+                speech.parentElement.querySelector('.bubble').style.borderColor = "var(--success)";
+                
+                // Switch layout
+                setTimeout(() => {
+                    sentencesList.style.display = 'none';
+                    menu.style.visibility = 'hidden'; 
+                    document.getElementById('recap-items').innerHTML = eatenFoods.map(f => `<img src="${f.img}" class="recap-img" onerror="this.src='https://via.placeholder.com/50?text=🍔'">`).join('');
+                    postFeedArea.style.display = 'flex';
+                }, 800);
+            }
+        }
+
+        function openPouch() {
+            document.getElementById('pouch-presentation').style.display = 'none';
+            document.getElementById('payment-reaction').style.display = 'flex';
+            document.getElementById('next-customer-btn').style.display = 'block';
+            
+            const resultDiv = document.getElementById('pouch-result');
+            
+            const isGoodMonster = Math.random() > 0.4; 
+
+            if (isGoodMonster) {
+                const rewards = [5, 7, 10]; 
+                const earned = rewards[Math.floor(Math.random() * rewards.length)];
+                
+                resultDiv.innerHTML = `💰 $${earned}`;
+                resultDiv.style.color = 'var(--money)';
+
+                const nextGoodReaction = getUniqueRandomItem(goodReactions, lastGoodReaction);
+                lastGoodReaction = nextGoodReaction;
+                monsterEl.src = nextGoodReaction;
+                
+                cashierEl.src = 'cashier_happy.gif';
+                playGameAudio('monsterHappy', 'money');
+
+                score += earned;
+                document.getElementById('score').textContent = score;
+                speech.textContent = `Thank you! Enjoy the $${earned} tip!`;
+                speech.style.color = "var(--money)";
+                speech.parentElement.querySelector('.bubble').style.borderColor = "var(--money)";
+            } else {
+                resultDiv.innerHTML = '💩💩💩';
+                resultDiv.style.color = 'var(--danger)';
+
+                const nextBadReaction = getUniqueRandomItem(badReactions, lastBadReaction);
+                lastBadReaction = nextBadReaction;
+                monsterEl.src = nextBadReaction;
+                
+                cashierEl.src = 'cashier_disappointed.gif';
+                playGameAudio('monsterLaugh', 'poop');
+
+                speech.textContent = "Hehehe! Pranked you!";
+                speech.style.color = "var(--danger)";
+                speech.parentElement.querySelector('.bubble').style.borderColor = "var(--danger)";
+            }
+        }
+
+        function dontOpenPouch() {
+            document.getElementById('pouch-presentation').style.display = 'none';
+            document.getElementById('payment-reaction').style.display = 'flex';
+            document.getElementById('next-customer-btn').style.display = 'block';
+            
+            const resultDiv = document.getElementById('pouch-result');
+            
+            playSynthesizedFallback('money');
+            
+            const isGoodMonster = Math.random() > 0.4; 
+            let missedRewardHtml = '';
+            
+            if (isGoodMonster) {
+                const rewards = [5, 7, 10]; // Adjusted prizes
+                const missedEarned = rewards[Math.floor(Math.random() * rewards.length)];
+                // Much more visible missed reward element
+                missedRewardHtml = `<br><div class="missed-reward">(Pouch had: 💰 $${missedEarned})</div>`;
+                speech.textContent = "Missed out, but safe is safe!";
+                cashierEl.src = 'cashier_meh.gif';
+                playGameAudio('monsterLaugh', 'poop');
+            } else {
+                missedRewardHtml = `<br><div class="missed-reward">(Pouch had: 💩💩💩)</div>`; // Exactly three poops
+                speech.textContent = "Good choice! I had a prank!";
+                cashierEl.src = 'cashier_happy.gif';
+                playGameAudio('monsterHappy', 'money');
+            }
+
+            resultDiv.innerHTML = `💰 $3${missedRewardHtml}`;
+            resultDiv.style.color = 'var(--secondary)';
+            score += 3;
+            document.getElementById('score').textContent = score;
+            speech.style.color = "var(--secondary)";
+            speech.parentElement.querySelector('.bubble').style.borderColor = "var(--secondary)";
+        }
+
+        function nextCustomer() {
+            stopAllAudio(); // Stop any playing audio when moving to the next customer
+            
+            const nextMonster = getUniqueRandomItem(monsterGifs, lastMonsterGif);
+            lastMonsterGif = nextMonster;
+            monsterEl.src = nextMonster;
+            
+            cashierEl.src = 'clerk.png'; 
+
+            currentSlot = 0;
+            eatenFoods = [];
+            
+            postFeedArea.style.display = 'none';
+            document.getElementById('pouch-presentation').style.display = 'flex';
+            document.getElementById('payment-reaction').style.display = 'none';
+            document.getElementById('next-customer-btn').style.display = 'none';
+            
+            sentencesList.style.display = 'flex';
+            menu.style.visibility = 'visible';
+            
+            speech.textContent = "What do you want to eat?";
+            speech.style.color = "var(--monster)";
+            speech.parentElement.querySelector('.bubble').style.borderColor = "var(--monster)";
+
+            for (let i = 0; i < 3; i++) {
+                const slot = document.getElementById(`slot-${i}`);
+                if (slot) {
+                    slot.innerHTML = `I want <span class="placeholder-dots">________.</span>`;
+                    slot.classList.remove('active-slot');
+                }
+            }
+            const firstSlot = document.getElementById('slot-0');
+            if (firstSlot) firstSlot.classList.add('active-slot');
+        }
+
+        function resetGame() {
+            stopAllAudio();
+            score = 0;
+            document.getElementById('score').textContent = score;
+            nextCustomer(); 
+        }
+    </script>
+</body>
+</html>
